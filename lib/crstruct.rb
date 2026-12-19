@@ -1,5 +1,7 @@
+# frozen_string_literal: true
+
 module CRStruct
-  VERSION = '1.0.221218'
+  VERSION = '1.0.261219'
   class Open
     def method_missing(key, *args, &blk)
       super unless blk.nil? and key[-1]=='=' and args.length==1
@@ -20,6 +22,3 @@ module CRStruct
     end
   end
 end
-
-# Requires:
-#`ruby`

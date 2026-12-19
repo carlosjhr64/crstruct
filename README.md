@@ -1,6 +1,6 @@
 # CRStruct
 
-* [VERSION 1.0.221218](https://www.github.com/carlosjhr64/crstruct/releases)
+* [VERSION 1.0.261219](https://www.github.com/carlosjhr64/crstruct/releases)
 * [github](https://www.github.com/carlosjhr64/crstruct)
 * [rubygems](https://rubygems.org/gems/crstruct)
 
@@ -14,6 +14,8 @@ No "Update"...
 No "Delete".
 
 ## INSTALL:
+
+* Required Ruby version: `>= 4.0`
 ```console
 $ gem install crstruct
 ```
