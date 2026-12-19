@@ -19,6 +19,7 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal('A', @struct.alpha)
     err = assert_raise(FrozenError) { @struct.alpha = 'B' }
     assert_equal("can't modify CRStruct method: :alpha", err.message)
+    assert_same(@struct, err.receiver)
     assert_equal('A', @struct.alpha)
     @struct._under_1 = 42
     assert_equal(42, @struct._under_1)
@@ -178,6 +179,8 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_equal('10%', struct.raise)
     err = assert_raise(KeyError) { struct.gamma = 'G' }
     assert_equal("can't add unregistered key: :gamma", err.message)
+    assert_same(struct, err.receiver)
+    assert_equal(:gamma, err.key)
     assert_raise(NoMethodError) { struct.gamma }
   end
 

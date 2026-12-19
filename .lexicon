@@ -28,11 +28,13 @@ map
 match
 method_missing
 name
+new
 orig
 private
 private_constant
 public_send
 raise
+receiver
 respond_to
 respond_to_missing
 singleton_method_added

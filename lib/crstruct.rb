@@ -39,7 +39,10 @@ module CRStruct
     def define_singleton_method(key, &)
       key = key.to_sym
       if PROTECTED.include?(key) || respond_to?(key)
-        Kernel.raise(FrozenError, "can't modify CRStruct method: :#{key}")
+        Kernel.raise(
+          FrozenError.new("can't modify CRStruct method: :#{key}",
+                          receiver: self)
+        )
       end
 
       super
@@ -68,8 +71,12 @@ module CRStruct
     private
 
     def define_singleton_method(key, &)
-      unless @keys.include?(key.to_sym)
-        Kernel.raise(KeyError, "can't add unregistered key: :#{key}")
+      key = key.to_sym
+      unless @keys.include?(key)
+        Kernel.raise(
+          KeyError.new("can't add unregistered key: :#{key}",
+                       receiver: self, key:)
+        )
       end
 
       super
