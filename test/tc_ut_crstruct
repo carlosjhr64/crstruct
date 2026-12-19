@@ -12,10 +12,7 @@ class TestCRStructOpen < Test::Unit::TestCase
 
   def test_coverage = coverage(CRStruct::Open)
 
-  def test_version
-    assert_kind_of(String, CRStruct::VERSION)
-    assert_false(CRStruct::VERSION.empty?)
-  end
+  def test_version = assert_match(/\A\d+\.\d+\.\d+\z/, CRStruct::VERSION)
 
   def test_method_missing_create_and_read
     assert_equal('A', @struct.alpha = 'A')
@@ -47,6 +44,9 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal("can't modify CRStruct method: :to_s", err.message)
     @struct.format = 'json'
     assert_equal('json', @struct.format)
+    @struct.raise = '10%'
+    assert_equal('10%', @struct.raise)
+    assert_raise(FrozenError) { @struct.raise = '20%' }
   end
 
   def test_method_missing_instance_isolation
@@ -84,13 +84,15 @@ class TestCRStructOpen < Test::Unit::TestCase
 
   def test_define_singleton_method_private_and_guarded
     assert_raise(NoMethodError) { @struct.define_singleton_method(:a) { 1 } }
-    assert_false(@struct.respond_to?(:define_singleton_method=))
-    assert_raise(FrozenError) { @struct.define_singleton_method = 1 }
-    @struct.send(:define_singleton_method, :a) { 1 }
-    assert_equal(1, @struct.a)
-    assert_raise(FrozenError) do
-      @struct.send(:define_singleton_method, :a) { 2 }
+    %i[define_singleton_method= singleton_method_added=
+       initialize_clone= initialize_copy= initialize_dup=].each do |setter|
+      assert_false(@struct.respond_to?(setter))
+      assert_raise(FrozenError) { @struct.send(setter, 1) }
     end
+    dsm = :define_singleton_method
+    @struct.send(dsm, :a) { 1 }
+    assert_equal(1, @struct.a)
+    assert_raise(FrozenError) { @struct.send(dsm, :a) { 2 } }
   end
 
   def test_respond_to_missing_predicate
@@ -174,7 +176,9 @@ class TestCRStructRegistered < Test::Unit::TestCase
   end
 
   def test_define_singleton_method_unregistered
-    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct = CRStruct::Registered.new(:alpha, :raise)
+    struct.raise = '10%'
+    assert_equal('10%', struct.raise)
     err = assert_raise(KeyError) { struct.gamma = 'G' }
     assert_equal("can't add unregistered key: :gamma", err.message)
     assert_raise(NoMethodError) { struct.gamma }

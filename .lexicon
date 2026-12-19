@@ -1,7 +1,9 @@
 CRStruct
 FrozenError
+Kernel
 KeyError
 Open
+PROTECTED
 Registered
 SETTER
 VERSION
@@ -11,9 +13,13 @@ args
 block_given
 define_singleton_method
 first
+freeze
 frozen
 include
 initialize
+initialize_clone
+initialize_copy
+initialize_dup
 key
 keys
 length
@@ -26,4 +32,5 @@ private_constant
 raise
 respond_to
 respond_to_missing
+singleton_method_added
 to_sym
