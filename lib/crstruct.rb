@@ -12,6 +12,7 @@ module CRStruct
   class Open
     PROTECTED = %i[
       define_singleton_method
+      method_missing
       singleton_method_added
       initialize_clone
       initialize_copy
@@ -28,6 +29,8 @@ module CRStruct
       self
     end
 
+    private
+
     def method_missing(name, *args)
       super unless !block_given? && SETTER.match?(name) && args.length == 1
 
@@ -42,8 +45,6 @@ module CRStruct
       (!frozen? && SETTER.match?(name) &&
         !PROTECTED.include?(key) && !respond_to?(key)) || super
     end
-
-    private
 
     # :reek:ManualDispatch
     def define_singleton_method(key, &)
@@ -81,11 +82,11 @@ module CRStruct
       end.uniq.freeze
     end
 
+    private
+
     def respond_to_missing?(name, *)
       super && @keys.include?(name[0..-2].to_sym)
     end
-
-    private
 
     def define_singleton_method(key, &)
       key = key.to_sym

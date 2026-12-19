@@ -54,11 +54,7 @@ class TestCRStructOpen < Test::Unit::TestCase
 
   def test_define_singleton_method_private_and_guarded
     assert_raise(NoMethodError) { @struct.define_singleton_method(:a) { 1 } }
-    %i[define_singleton_method= singleton_method_added= initialize_clone=
-       initialize_copy= initialize_dup= marshal_dump= marshal_load=].each do |s|
-      assert_false(@struct.respond_to?(s))
-      assert_raise(FrozenError) { @struct.send(s, 1) }
-    end
+    assert_raise(NoMethodError) { @struct.method_missing(:a=, 1) }
     dsm = :define_singleton_method
     @struct.send(dsm, :a) { 1 }
     assert_equal(1, @struct.a)
@@ -143,6 +139,15 @@ class TestCRStructOpenEdges < Test::Unit::TestCase
     %i[<= >= = []=].each do |sym|
       assert_raise(NoMethodError) { @struct.send(sym, 1) }
       assert_false(@struct.respond_to?(sym))
+    end
+  end
+
+  def test_protected_hooks
+    %i[define_singleton_method= method_missing= singleton_method_added=
+       initialize_clone= initialize_copy= initialize_dup=
+       marshal_dump= marshal_load=].each do |setter|
+      assert_false(@struct.respond_to?(setter))
+      assert_raise(FrozenError) { @struct.send(setter, 1) }
     end
   end
 end
