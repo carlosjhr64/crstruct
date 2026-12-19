@@ -20,6 +20,7 @@ length
 match
 method_missing
 name
+private
 private_constant
 raise
 respond_to

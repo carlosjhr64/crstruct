@@ -8,6 +8,8 @@ require 'crstruct'
 class TestCRStructOpen < Test::Unit::TestCase
   include TestModule
 
+  def setup = (@struct = CRStruct::Open.new)
+
   def test_coverage = coverage(CRStruct::Open)
 
   def test_version
@@ -16,108 +18,104 @@ class TestCRStructOpen < Test::Unit::TestCase
   end
 
   def test_method_missing_create_and_read
-    struct = CRStruct::Open.new
-    assert_equal('A', struct.alpha = 'A')
-    assert_equal('A', struct.alpha)
-    assert_equal(42, struct.count = 42)
-    assert_equal(42, struct.count)
-    struct._under_1 = 'ok'
-    assert_equal('ok', struct._under_1)
+    assert_equal('A', @struct.alpha = 'A')
+    assert_equal('A', @struct.alpha)
+    assert_equal(42, @struct.count = 42)
+    assert_equal(42, @struct.count)
+    @struct._under_1 = 'ok'
+    assert_equal('ok', @struct._under_1)
   end
 
   def test_method_missing_falsy_values
-    struct = CRStruct::Open.new
-    struct.empty = nil
-    struct.flag = false
-    assert_nil(struct.empty)
-    assert_false(struct.flag)
-    assert_raise(FrozenError) { struct.empty = 'set' }
-    assert_raise(FrozenError) { struct.flag = true }
+    @struct.empty = nil
+    @struct.flag = false
+    assert_nil(@struct.empty)
+    assert_false(@struct.flag)
+    assert_raise(FrozenError) { @struct.empty = 'set' }
+    assert_raise(FrozenError) { @struct.flag = true }
   end
 
   def test_method_missing_immutability
-    struct = CRStruct::Open.new
-    struct.alpha = 'A'
-    err = assert_raise(FrozenError) { struct.alpha = 'B' }
+    @struct.alpha = 'A'
+    err = assert_raise(FrozenError) { @struct.alpha = 'B' }
     assert_equal("can't modify CRStruct method: :alpha", err.message)
-    assert_equal('A', struct.alpha)
+    assert_equal('A', @struct.alpha)
   end
 
   def test_method_missing_protects_object_methods
-    struct = CRStruct::Open.new
-    err = assert_raise(FrozenError) { struct.to_s = 'custom' }
+    err = assert_raise(FrozenError) { @struct.to_s = 'custom' }
     assert_equal("can't modify CRStruct method: :to_s", err.message)
-  end
-
-  def test_method_missing_allows_private_kernel_names
-    struct = CRStruct::Open.new
-    struct.format = 'json'
-    assert_equal('json', struct.format)
+    @struct.format = 'json'
+    assert_equal('json', @struct.format)
   end
 
   def test_method_missing_instance_isolation
-    first = CRStruct::Open.new
-    second = CRStruct::Open.new
-    first.value = 1
-    assert_raise(NoMethodError) { second.value }
-    second.value = 2
-    assert_equal(1, first.value)
-    assert_equal(2, second.value)
+    other = CRStruct::Open.new
+    @struct.value = 1
+    assert_raise(NoMethodError) { other.value }
+    other.value = 2
+    assert_equal(1, @struct.value)
+    assert_equal(2, other.value)
   end
 
   def test_method_missing_rejects_invalid_calls
-    struct = CRStruct::Open.new
-    assert_raise(NoMethodError) { struct.missing }
-    assert_raise(NoMethodError) { struct.wut('arg') }
-    assert_raise(NoMethodError) { struct.wut! }
-    assert_raise(NoMethodError) { struct.wut? }
-    assert_raise(NoMethodError) { struct.wut { 'block' } }
+    assert_raise(NoMethodError) { @struct.missing }
+    assert_raise(NoMethodError) { @struct.wut('arg') }
+    assert_raise(NoMethodError) { @struct.wut! }
+    assert_raise(NoMethodError) { @struct.wut? }
+    assert_raise(NoMethodError) { @struct.wut { 'block' } }
   end
 
   def test_method_missing_rejects_bad_setter_arity_and_block
-    struct = CRStruct::Open.new
-    assert_raise(NoMethodError) { struct.send(:alpha=) }
-    assert_raise(NoMethodError) { struct.send(:alpha=, 1, 2) }
-    assert_raise(NoMethodError) { struct.send(:alpha=, 1) { 2 } }
-    assert_raise(NoMethodError) { struct.alpha }
+    assert_raise(NoMethodError) { @struct.send(:alpha=) }
+    assert_raise(NoMethodError) { @struct.send(:alpha=, 1, 2) }
+    assert_raise(NoMethodError) { @struct.send(:alpha=, 1) { 2 } }
+    assert_raise(NoMethodError) { @struct.alpha }
   end
 
   def test_method_missing_rejects_non_assignment_equals
-    struct = CRStruct::Open.new
-    assert_raise(NoMethodError) { struct <= 1 }
-    assert_raise(NoMethodError) { struct >= 1 }
+    assert_raise(NoMethodError) { @struct <= 1 }
+    assert_raise(NoMethodError) { @struct >= 1 }
     %i[<= >= = []=].each do |sym|
-      assert_raise(NoMethodError) { struct.send(sym, 1) }
-      assert_false(struct.respond_to?(sym))
+      assert_raise(NoMethodError) { @struct.send(sym, 1) }
+      assert_false(@struct.respond_to?(sym))
+    end
+  end
+
+  def test_define_singleton_method_private_and_guarded
+    assert_raise(NoMethodError) { @struct.define_singleton_method(:a) { 1 } }
+    assert_false(@struct.respond_to?(:define_singleton_method=))
+    assert_raise(FrozenError) { @struct.define_singleton_method = 1 }
+    @struct.send(:define_singleton_method, :a) { 1 }
+    assert_equal(1, @struct.a)
+    assert_raise(FrozenError) do
+      @struct.send(:define_singleton_method, :a) { 2 }
     end
   end
 
   def test_respond_to_missing_predicate
-    struct = CRStruct::Open.new
-    assert_true(struct.respond_to?(:alpha=))
-    assert_false(struct.respond_to?(:alpha))
-    assert_false(struct.respond_to?(:to_s=))
-    struct.alpha = 'A'
-    assert_false(struct.respond_to?(:alpha=))
-    assert_true(struct.respond_to?(:alpha))
+    assert_true(@struct.respond_to?(:alpha=))
+    assert_false(@struct.respond_to?(:alpha))
+    assert_false(@struct.respond_to?(:to_s=))
+    @struct.alpha = 'A'
+    assert_false(@struct.respond_to?(:alpha=))
+    assert_true(@struct.respond_to?(:alpha))
   end
 
   def test_respond_to_missing_predicate_method_object
-    struct = CRStruct::Open.new
-    setter = struct.method(:alpha=)
+    setter = @struct.method(:alpha=)
     setter.call('A')
-    assert_equal('A', struct.alpha)
-    assert_raise(NameError) { struct.method(:alpha=) }
+    assert_equal('A', @struct.alpha)
+    assert_raise(NameError) { @struct.method(:alpha=) }
   end
 
   def test_respond_to_missing_predicate_frozen
-    struct = CRStruct::Open.new
-    struct.alpha = 'A'
-    struct.freeze
-    assert_true(struct.respond_to?(:alpha))
-    assert_equal('A', struct.alpha)
-    assert_false(struct.respond_to?(:beta=))
-    assert_raise(FrozenError) { struct.beta = 'B' }
+    @struct.alpha = 'A'
+    @struct.freeze
+    assert_true(@struct.respond_to?(:alpha))
+    assert_equal('A', @struct.alpha)
+    assert_false(@struct.respond_to?(:beta=))
+    assert_raise(FrozenError) { @struct.beta = 'B' }
   end
 end
 
@@ -148,12 +146,22 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_equal("can't modify CRStruct method: :alpha", err.message)
   end
 
-  def test_define_singleton_method_direct_call
+  def test_define_singleton_method_private
+    struct = CRStruct::Registered.new(:alpha, :define_singleton_method)
+    assert_raise(NoMethodError) { struct.define_singleton_method(:alpha) { 1 } }
+    assert_false(struct.respond_to?(:define_singleton_method=))
+    assert_raise(FrozenError) { struct.define_singleton_method = 1 }
+  end
+
+  def test_define_singleton_method_send_guards
     struct = CRStruct::Registered.new(:alpha)
-    struct.define_singleton_method(:alpha) { 'direct' }
+    struct.send(:define_singleton_method, :alpha) { 'direct' }
     assert_equal('direct', struct.alpha)
+    assert_raise(FrozenError) do
+      struct.send(:define_singleton_method, :alpha) { 'again' }
+    end
     err = assert_raise(KeyError) do
-      struct.define_singleton_method(:gamma) { 'nope' }
+      struct.send(:define_singleton_method, :gamma) { 'nope' }
     end
     assert_equal("can't add unregistered key: :gamma", err.message)
   end

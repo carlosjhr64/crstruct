@@ -9,21 +9,29 @@ module CRStruct
     SETTER = /\A[[:alpha:]_][[:alnum:]_]*=\z/
     private_constant :SETTER
 
-    # :reek:ManualDispatch
     def method_missing(name, *args)
       super unless !block_given? && SETTER.match?(name) && args.length == 1
 
-      key = name[0..-2].to_sym
-      if respond_to?(key)
-        raise FrozenError, "can't modify CRStruct method: :#{key}"
-      end
-
-      define_singleton_method(key) { args.first }
+      define_singleton_method(name[0..-2].to_sym) { args.first }
     end
 
     # :reek:ManualDispatch
     def respond_to_missing?(name, *)
-      (!frozen? && SETTER.match?(name) && !respond_to?(name[0..-2])) || super
+      key = name[0..-2].to_sym
+      (!frozen? && SETTER.match?(name) &&
+        key != :define_singleton_method && !respond_to?(key)) || super
+    end
+
+    private
+
+    # :reek:ManualDispatch
+    def define_singleton_method(key, &)
+      key = key.to_sym
+      if key == :define_singleton_method || respond_to?(key)
+        raise FrozenError, "can't modify CRStruct method: :#{key}"
+      end
+
+      super
     end
   end
 
@@ -34,16 +42,18 @@ module CRStruct
       @keys = keys
     end
 
+    def respond_to_missing?(name, *)
+      super && @keys.include?(name[0..-2].to_sym)
+    end
+
+    private
+
     def define_singleton_method(key, &)
-      unless @keys.include?(key)
+      unless @keys.include?(key.to_sym)
         raise KeyError, "can't add unregistered key: :#{key}"
       end
 
       super
-    end
-
-    def respond_to_missing?(name, *)
-      super && @keys.include?(name[0..-2].to_sym)
     end
   end
 end
