@@ -29,6 +29,16 @@ module CRStruct
       self
     end
 
+    def encode_with(coder)
+      each { |key, value| coder[key.to_s] = value }
+    end
+
+    def init_with(coder)
+      coder.map.each do |key, value|
+        define_singleton_method(key.to_sym) { value }
+      end
+    end
+
     private
 
     def method_missing(name, *args)
@@ -80,6 +90,18 @@ module CRStruct
 
         Kernel.raise(ArgumentError, "invalid key: #{key.inspect}")
       end.uniq.freeze
+    end
+
+    def encode_with(coder)
+      coder['keys'] = @keys.map(&:to_s)
+      coder['attributes'] = each.to_h.transform_keys(&:to_s)
+    end
+
+    def init_with(coder)
+      initialize(*coder['keys'])
+      coder['attributes'].each do |key, value|
+        define_singleton_method(key.to_sym) { value }
+      end
     end
 
     private

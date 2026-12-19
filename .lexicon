@@ -16,14 +16,17 @@ alpha
 args
 attrs
 block_given
+coder
 data
 define_singleton_method
 each
+encode_with
 enum_for
 first
 freeze
 frozen
 include
+init_with
 initialize
 initialize_clone
 initialize_copy
@@ -52,6 +55,8 @@ singleton_method_added
 singleton_methods
 sort
 to_h
+to_s
 to_sym
+transform_keys
 uniq
 value

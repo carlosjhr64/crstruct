@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
+require 'yaml'
 require 'crstruct'
 
 # Unit tests for CRStruct::Open.
@@ -11,8 +12,6 @@ class TestCRStructOpen < Test::Unit::TestCase
   def setup = (@struct = CRStruct::Open.new)
 
   def test_coverage = coverage(CRStruct::Open)
-
-  def test_version = assert_match(/\A\d+\.\d+\.\d+\z/, CRStruct::VERSION)
 
   def test_method_missing_create_and_read
     assert_equal('A', @struct.send(:alpha=, 'A'))
@@ -24,15 +23,6 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal('yes', @struct.send("cafe\u0301"))
   end
 
-  def test_method_missing_falsy_values
-    @struct._under_1 = nil
-    @struct.flag = false
-    assert_nil(@struct._under_1)
-    assert_false(@struct.flag)
-    assert_raise(FrozenError) { @struct._under_1 = 'set' }
-    assert_raise(FrozenError) { @struct.flag = true }
-  end
-
   def test_method_missing_protects_object_methods
     err = assert_raise(FrozenError) { @struct.to_s = 'custom' }
     assert_equal("can't modify CRStruct method: :to_s", err.message)
@@ -41,15 +31,6 @@ class TestCRStructOpen < Test::Unit::TestCase
     @struct.raise = '10%'
     assert_equal('10%', @struct.raise)
     assert_raise(FrozenError) { @struct.raise = '20%' }
-  end
-
-  def test_method_missing_instance_isolation
-    other = CRStruct::Open.new
-    @struct.value = 1
-    assert_raise(NoMethodError) { other.value }
-    other.value = 2
-    assert_equal(1, @struct.value)
-    assert_equal(2, other.value)
   end
 
   def test_define_singleton_method_private_and_guarded
@@ -116,11 +97,47 @@ class TestCRStructOpen < Test::Unit::TestCase
     loaded.beta = 'B'
     assert_equal('B', loaded.beta)
   end
+
+  def test_encode_with
+    @struct.alpha = 'A'
+    yaml = YAML.dump(@struct)
+    assert_match(/alpha: A/, yaml)
+  end
+
+  def test_init_with
+    @struct.alpha = 'A'
+    loaded = YAML.safe_load(YAML.dump(@struct),
+                            permitted_classes: [CRStruct::Open])
+    assert_equal('A', loaded.alpha)
+    assert_raise(FrozenError) { loaded.alpha = 'B' }
+    loaded.beta = 'B'
+    assert_equal('B', loaded.beta)
+  end
 end
 
 # Edge-case unit tests for CRStruct::Open.
 class TestCRStructOpenEdges < Test::Unit::TestCase
   def setup = (@struct = CRStruct::Open.new)
+
+  def test_version = assert_match(/\A\d+\.\d+\.\d+\z/, CRStruct::VERSION)
+
+  def test_falsy_values
+    @struct._under_1 = nil
+    @struct.flag = false
+    assert_nil(@struct._under_1)
+    assert_false(@struct.flag)
+    assert_raise(FrozenError) { @struct._under_1 = 'set' }
+    assert_raise(FrozenError) { @struct.flag = true }
+  end
+
+  def test_instance_isolation
+    other = CRStruct::Open.new
+    @struct.value = 1
+    assert_raise(NoMethodError) { other.value }
+    other.value = 2
+    assert_equal(1, @struct.value)
+    assert_equal(2, other.value)
+  end
 
   def test_rejects_invalid_calls
     %i[missing wut! wut? alpha=].each do |sym|
@@ -210,16 +227,6 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_raise(NoMethodError) { struct.gamma }
   end
 
-  def test_define_singleton_method_falsy_values
-    struct = CRStruct::Registered.new(:empty, :flag)
-    struct.empty = nil
-    struct.flag = false
-    assert_nil(struct.empty)
-    assert_false(struct.flag)
-    assert_raise(FrozenError) { struct.empty = 'set' }
-    assert_raise(FrozenError) { struct.flag = true }
-  end
-
   def test_respond_to_missing_predicate
     struct = CRStruct::Registered.new(:alpha, :beta)
     assert_true(struct.respond_to?(:alpha=))
@@ -229,16 +236,6 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_false(struct.respond_to?(:alpha=))
     assert_true(struct.respond_to?(:alpha))
     assert_raise(NameError) { struct.method(:gamma=) }
-  end
-
-  def test_respond_to_missing_predicate_frozen
-    struct = CRStruct::Registered.new(:alpha, :beta)
-    struct.alpha = 'A'
-    struct.freeze
-    assert_true(struct.respond_to?(:alpha))
-    assert_equal('A', struct.alpha)
-    assert_false(struct.respond_to?(:beta=))
-    assert_raise(FrozenError) { struct.beta = 'B' }
   end
 
   def test_marshal_dump
@@ -256,6 +253,26 @@ class TestCRStructRegistered < Test::Unit::TestCase
     loaded.beta = 'B'
     assert_equal('B', loaded.beta)
     assert_raise(KeyError) { loaded.gamma = 'G' }
+  end
+
+  def test_encode_with
+    struct = CRStruct::Registered.new(:keys, :attributes)
+    struct.keys = 'K'
+    yaml = YAML.dump(struct)
+    assert_match(/keys:/, yaml)
+    assert_match(/attributes:/, yaml)
+  end
+
+  def test_init_with
+    struct = CRStruct::Registered.new(:keys, :attributes)
+    struct.keys = 'K'
+    loaded = YAML.safe_load(YAML.dump(struct),
+                            permitted_classes: [CRStruct::Registered])
+    assert_equal('K', loaded.keys)
+    assert_raise(FrozenError) { loaded.keys = 'X' }
+    loaded.attributes = 'A'
+    assert_equal('A', loaded.attributes)
+    assert_raise(KeyError) { loaded.other = 'O' }
   end
 end
 
@@ -283,5 +300,25 @@ class TestCRStructRegisteredEdges < Test::Unit::TestCase
     assert_raise(NoMethodError) { struct.beta }
     assert_raise(KeyError) { copy.gamma = 'G' }
     assert_equal('A', struct.clone.alpha)
+  end
+
+  def test_falsy_values
+    struct = CRStruct::Registered.new(:empty, :flag)
+    struct.empty = nil
+    struct.flag = false
+    assert_nil(struct.empty)
+    assert_false(struct.flag)
+    assert_raise(FrozenError) { struct.empty = 'set' }
+    assert_raise(FrozenError) { struct.flag = true }
+  end
+
+  def test_frozen
+    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct.alpha = 'A'
+    struct.freeze
+    assert_true(struct.respond_to?(:alpha))
+    assert_equal('A', struct.alpha)
+    assert_false(struct.respond_to?(:beta=))
+    assert_raise(FrozenError) { struct.beta = 'B' }
   end
 end
