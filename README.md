@@ -15,7 +15,7 @@ No "Delete".
 
 ## INSTALL:
 
-* Required Ruby version: `>= 4.0`
+* Required Ruby version: `~> 4.0`
 ```console
 $ gem install crstruct
 ```
