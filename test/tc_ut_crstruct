@@ -139,6 +139,12 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_false(struct.respond_to?(:alpha=))
   end
 
+  def test_initialize_invalid_keys
+    [:'a-b', :'1a', :a?, :a=, :'a b', :'', nil, 123, [:a]].each do |bad|
+      assert_raise(ArgumentError) { CRStruct::Registered.new(bad) }
+    end
+  end
+
   def test_define_singleton_method_registered
     struct = CRStruct::Registered.new(:alpha, :beta)
     struct.alpha = 'A'
@@ -148,11 +154,14 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_equal("can't modify CRStruct method: :alpha", err.message)
   end
 
-  def test_define_singleton_method_private
-    struct = CRStruct::Registered.new(:alpha, :define_singleton_method)
+  def test_define_singleton_method_protected_keys
+    struct = CRStruct::Registered.new(:alpha, :define_singleton_method, :to_s)
     assert_raise(NoMethodError) { struct.define_singleton_method(:alpha) { 1 } }
     assert_false(struct.respond_to?(:define_singleton_method=))
+    assert_false(struct.respond_to?(:to_s=))
     assert_raise(FrozenError) { struct.define_singleton_method = 1 }
+    err = assert_raise(FrozenError) { struct.to_s = 'custom' }
+    assert_equal("can't modify CRStruct method: :to_s", err.message)
   end
 
   def test_define_singleton_method_send_guards
@@ -187,13 +196,6 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_false(struct.flag)
     assert_raise(FrozenError) { struct.empty = 'set' }
     assert_raise(FrozenError) { struct.flag = true }
-  end
-
-  def test_define_singleton_method_object_method_key
-    struct = CRStruct::Registered.new(:to_s)
-    err = assert_raise(FrozenError) { struct.to_s = 'custom' }
-    assert_equal("can't modify CRStruct method: :to_s", err.message)
-    assert_false(struct.respond_to?(:to_s=))
   end
 
   def test_respond_to_missing_predicate

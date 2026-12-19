@@ -1,11 +1,15 @@
+ArgumentError
 CRStruct
 FrozenError
+KEY
 Kernel
 KeyError
 Open
 PROTECTED
 Registered
 SETTER
+String
+Symbol
 VERSION
 alnum
 alpha
@@ -21,6 +25,7 @@ initialize
 initialize_clone
 initialize_copy
 initialize_dup
+inspect
 key
 keys
 length

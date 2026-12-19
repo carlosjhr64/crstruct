@@ -4,11 +4,12 @@
 module CRStruct
   VERSION = '1.0.261219'
 
+  KEY = /\A[[:alpha:]_][[:alnum:]_\p{M}]*\z/
+  SETTER = /\A[[:alpha:]_][[:alnum:]_\p{M}]*=\z/
+  private_constant :KEY, :SETTER
+
   # Lite OpenStruct-like class whose attributes can only be set once.
   class Open
-    SETTER = /\A[[:alpha:]_][[:alnum:]_\p{M}]*=\z/
-    private_constant :SETTER
-
     PROTECTED = %i[
       define_singleton_method
       singleton_method_added
@@ -61,7 +62,11 @@ module CRStruct
   class Registered < Open
     def initialize(*keys)
       super()
-      @keys = keys.map(&:to_sym).uniq.freeze
+      @keys = keys.map do |key|
+        next key.to_sym if (key in Symbol | String) && KEY.match?(key)
+
+        Kernel.raise(ArgumentError, "invalid key: #{key.inspect}")
+      end.uniq.freeze
     end
 
     def respond_to_missing?(name, *)
