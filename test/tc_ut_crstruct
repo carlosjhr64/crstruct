@@ -80,6 +80,24 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_raise(NoMethodError) { struct.alpha }
   end
 
+  def test_method_missing_rejects_non_assignment_equals
+    struct = CRStruct::Open.new
+    assert_raise(NoMethodError) { struct <= 1 }
+    assert_raise(NoMethodError) { struct >= 1 }
+    assert_raise(NoMethodError) { struct.send(:'=', 1) }
+    assert_raise(NoMethodError) { struct.send(:[]=, 1) }
+    assert_false(struct.respond_to?(:<=))
+    assert_false(struct.respond_to?(:>=))
+    assert_false(struct.respond_to?(:'='))
+    assert_false(struct.respond_to?(:[]=))
+  end
+
+  def test_method_missing_allows_identifier_setters
+    struct = CRStruct::Open.new
+    struct._under_1 = 'ok'
+    assert_equal('ok', struct._under_1)
+  end
+
   def test_respond_to_missing_predicate
     struct = CRStruct::Open.new
     assert_true(struct.respond_to?(:alpha=))

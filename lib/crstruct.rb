@@ -6,9 +6,12 @@ module CRStruct
 
   # Lite OpenStruct-like class whose attributes can only be set once.
   class Open
+    SETTER = /\A[[:alpha:]_][[:alnum:]_]*=\z/
+    private_constant :SETTER
+
     # :reek:ManualDispatch
     def method_missing(name, *args)
-      super unless !block_given? && name.end_with?('=') && args.length == 1
+      super unless !block_given? && SETTER.match?(name) && args.length == 1
 
       key = name[0..-2].to_sym
       if respond_to?(key)
@@ -20,7 +23,7 @@ module CRStruct
 
     # :reek:ManualDispatch
     def respond_to_missing?(name, *)
-      (name.end_with?('=') && !respond_to?(name[0..-2])) || super
+      (SETTER.match?(name) && !respond_to?(name[0..-2])) || super
     end
   end
 
@@ -40,7 +43,7 @@ module CRStruct
     end
 
     def respond_to_missing?(name, *)
-      name.end_with?('=') && @keys.include?(name[0..-2].to_sym) && super
+      super && @keys.include?(name[0..-2].to_sym)
     end
   end
 end
