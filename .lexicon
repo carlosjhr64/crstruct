@@ -17,6 +17,7 @@ initialize
 key
 keys
 length
+map
 match
 method_missing
 name

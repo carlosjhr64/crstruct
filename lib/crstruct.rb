@@ -39,7 +39,7 @@ module CRStruct
   class Registered < Open
     def initialize(*keys)
       super()
-      @keys = keys
+      @keys = keys.map(&:to_sym)
     end
 
     def respond_to_missing?(name, *)
