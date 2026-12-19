@@ -7,24 +7,32 @@ require 'crstruct'
 class Tests < Test::Unit::TestCase
   def test_standard_open
     s = CRStruct::Open.new
+    # rubocop:disable Style/StringLiterals, Layout/SpaceBeforeBlockBraces
     s.a = "A"
     assert_equal "A", s.a
     error = assert_raise(FrozenError){ s.a = "A" }
     assert_equal "can't modify CRStruct method: :a", error.message
     assert_raise(NoMethodError){ s.b }
+    # rubocop:enable Style/StringLiterals, Layout/SpaceBeforeBlockBraces
   end
 
   def test_standard_registered
     s = CRStruct::Registered.new :a, :b, :c
+    # rubocop:disable Style/StringLiterals
     s.b = "B"
     assert_equal "B", s.b
+    # rubocop:disable-next Layout/SpaceBeforeBlockBraces
     error = assert_raise(KeyError){ s.d = "D" }
+    # rubocop:enable Style/StringLiterals
     assert_equal "can't add unregistered key: :d", error.message
   end
 
+  # rubocop:disable-next Layout/SpaceBeforeBlockBraces
+  # rubocop:disable-next Layout/SpaceInsideBlockBraces
   def test_edge_cases
     s = CRStruct::Open.new
     assert_raise(NoMethodError){s.wut{'wut'}}
+    # rubocop:disable-next Layout/SpaceAfterComma
     assert_raise(NoMethodError){s.wut('wut','wut')}
     assert_raise(NoMethodError){s.wut!}
     assert_raise(NoMethodError){s.wut?}
