@@ -1,7 +1,7 @@
 Gem::Specification.new do |s|
   ## INFO ##
   s.name     = 'crstruct'
-  s.version  = '1.0.261219'
+  s.version  = '2.0.261219'
   s.homepage = 'https://github.com/carlosjhr64/crstruct'
   s.author   = 'CarlosJHR64'
   s.email    = 'carlosjhr64@gmail.com'
