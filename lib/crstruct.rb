@@ -6,7 +6,7 @@ module CRStruct
 
   # Lite OpenStruct-like class whose attributes can only be set once.
   class Open
-    SETTER = /\A[[:alpha:]_][[:alnum:]_]*=\z/
+    SETTER = /\A[[:alpha:]_][[:alnum:]_\p{M}]*=\z/
     private_constant :SETTER
 
     PROTECTED = %i[

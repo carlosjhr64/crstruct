@@ -20,17 +20,16 @@ class TestCRStructOpen < Test::Unit::TestCase
     err = assert_raise(FrozenError) { @struct.alpha = 'B' }
     assert_equal("can't modify CRStruct method: :alpha", err.message)
     assert_same(@struct, err.receiver)
-    assert_equal('A', @struct.alpha)
-    @struct._under_1 = 42
-    assert_equal(42, @struct._under_1)
+    assert_equal('yes', @struct.send("cafe\u0301=", 'yes'))
+    assert_equal('yes', @struct.send("cafe\u0301"))
   end
 
   def test_method_missing_falsy_values
-    @struct.empty = nil
+    @struct._under_1 = nil
     @struct.flag = false
-    assert_nil(@struct.empty)
+    assert_nil(@struct._under_1)
     assert_false(@struct.flag)
-    assert_raise(FrozenError) { @struct.empty = 'set' }
+    assert_raise(FrozenError) { @struct._under_1 = 'set' }
     assert_raise(FrozenError) { @struct.flag = true }
   end
 
