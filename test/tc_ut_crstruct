@@ -21,6 +21,8 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal('A', struct.alpha)
     assert_equal(42, struct.count = 42)
     assert_equal(42, struct.count)
+    struct._under_1 = 'ok'
+    assert_equal('ok', struct._under_1)
   end
 
   def test_method_missing_falsy_values
@@ -84,18 +86,10 @@ class TestCRStructOpen < Test::Unit::TestCase
     struct = CRStruct::Open.new
     assert_raise(NoMethodError) { struct <= 1 }
     assert_raise(NoMethodError) { struct >= 1 }
-    assert_raise(NoMethodError) { struct.send(:'=', 1) }
-    assert_raise(NoMethodError) { struct.send(:[]=, 1) }
-    assert_false(struct.respond_to?(:<=))
-    assert_false(struct.respond_to?(:>=))
-    assert_false(struct.respond_to?(:'='))
-    assert_false(struct.respond_to?(:[]=))
-  end
-
-  def test_method_missing_allows_identifier_setters
-    struct = CRStruct::Open.new
-    struct._under_1 = 'ok'
-    assert_equal('ok', struct._under_1)
+    %i[<= >= = []=].each do |sym|
+      assert_raise(NoMethodError) { struct.send(sym, 1) }
+      assert_false(struct.respond_to?(sym))
+    end
   end
 
   def test_respond_to_missing_predicate
@@ -114,6 +108,16 @@ class TestCRStructOpen < Test::Unit::TestCase
     setter.call('A')
     assert_equal('A', struct.alpha)
     assert_raise(NameError) { struct.method(:alpha=) }
+  end
+
+  def test_respond_to_missing_predicate_frozen
+    struct = CRStruct::Open.new
+    struct.alpha = 'A'
+    struct.freeze
+    assert_true(struct.respond_to?(:alpha))
+    assert_equal('A', struct.alpha)
+    assert_false(struct.respond_to?(:beta=))
+    assert_raise(FrozenError) { struct.beta = 'B' }
   end
 end
 
@@ -194,5 +198,15 @@ class TestCRStructRegistered < Test::Unit::TestCase
     setter.call('A')
     assert_equal('A', struct.alpha)
     assert_raise(NameError) { struct.method(:gamma=) }
+  end
+
+  def test_respond_to_missing_predicate_frozen
+    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct.alpha = 'A'
+    struct.freeze
+    assert_true(struct.respond_to?(:alpha))
+    assert_equal('A', struct.alpha)
+    assert_false(struct.respond_to?(:beta=))
+    assert_raise(FrozenError) { struct.beta = 'B' }
   end
 end

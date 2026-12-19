@@ -11,6 +11,7 @@ args
 block_given
 define_singleton_method
 first
+frozen
 include
 initialize
 key

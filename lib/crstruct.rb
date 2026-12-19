@@ -23,7 +23,7 @@ module CRStruct
 
     # :reek:ManualDispatch
     def respond_to_missing?(name, *)
-      (SETTER.match?(name) && !respond_to?(name[0..-2])) || super
+      (!frozen? && SETTER.match?(name) && !respond_to?(name[0..-2])) || super
     end
   end
 
