@@ -61,7 +61,7 @@ module CRStruct
   class Registered < Open
     def initialize(*keys)
       super()
-      @keys = keys.map(&:to_sym)
+      @keys = keys.map(&:to_sym).uniq.freeze
     end
 
     def respond_to_missing?(name, *)

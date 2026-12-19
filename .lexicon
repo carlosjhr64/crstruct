@@ -40,4 +40,5 @@ respond_to_missing
 singleton_method_added
 singleton_methods
 to_sym
+uniq
 value

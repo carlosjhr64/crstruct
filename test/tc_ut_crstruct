@@ -126,14 +126,10 @@ class TestCRStructRegistered < Test::Unit::TestCase
   def test_coverage = coverage(CRStruct::Registered)
 
   def test_initialize
-    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct = CRStruct::Registered.new('alpha', :alpha, 'beta')
     assert_kind_of(CRStruct::Open, struct)
     assert_match(/@keys=\[:alpha, :beta\]/, struct.inspect)
-  end
-
-  def test_initialize_string_keys
-    struct = CRStruct::Registered.new('alpha', 'beta')
-    assert_true(struct.respond_to?(:alpha=))
+    assert_true(struct.instance_variable_get(:@keys).frozen?)
     struct.alpha = 'A'
     assert_equal('A', struct.alpha)
   end
