@@ -15,7 +15,7 @@ class TestCRStructOpen < Test::Unit::TestCase
   def test_version = assert_match(/\A\d+\.\d+\.\d+\z/, CRStruct::VERSION)
 
   def test_method_missing_create_and_read
-    assert_equal('A', @struct.alpha = 'A')
+    assert_equal('A', @struct.send(:alpha=, 'A'))
     assert_equal('A', @struct.alpha)
     err = assert_raise(FrozenError) { @struct.alpha = 'B' }
     assert_equal("can't modify CRStruct method: :alpha", err.message)
@@ -89,7 +89,7 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_true(@struct.respond_to?(:alpha=))
     assert_false(@struct.respond_to?(:alpha))
     assert_false(@struct.respond_to?(:to_s=))
-    @struct.method(:alpha=).call('A')
+    assert_equal('A', @struct.method(:alpha=).call('A'))
     assert_equal('A', @struct.alpha)
     assert_false(@struct.respond_to?(:alpha=))
     assert_true(@struct.respond_to?(:alpha))

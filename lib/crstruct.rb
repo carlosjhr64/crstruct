@@ -21,7 +21,9 @@ module CRStruct
     def method_missing(name, *args)
       super unless !block_given? && SETTER.match?(name) && args.length == 1
 
-      define_singleton_method(name[0..-2].to_sym) { args.first }
+      value = args.first
+      define_singleton_method(name[0..-2].to_sym) { value }
+      value
     end
 
     # :reek:ManualDispatch
