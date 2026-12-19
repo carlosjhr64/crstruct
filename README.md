@@ -38,6 +38,7 @@ rescue FrozenError
 end
 s.a #=> "A"
 s.b #=> "B"
+s.each.to_h #=> {a: "A", b: "B"}
 
 begin
   s.c # There is no s.c so raises

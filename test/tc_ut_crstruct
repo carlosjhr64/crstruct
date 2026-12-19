@@ -52,26 +52,6 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal(2, other.value)
   end
 
-  def test_method_missing_rejects_invalid_calls
-    %i[missing wut! wut? alpha=].each do |sym|
-      assert_raise(NoMethodError) { @struct.send(sym) }
-    end
-    assert_raise(NoMethodError) { @struct.wut('arg') }
-    assert_raise(NoMethodError) { @struct.wut { 'block' } }
-    assert_raise(NoMethodError) { @struct.send(:alpha=, 1, 2) }
-    assert_raise(NoMethodError) { @struct.send(:alpha=, 1) { 2 } }
-    assert_raise(NoMethodError) { @struct.alpha }
-  end
-
-  def test_method_missing_rejects_non_assignment_equals
-    assert_raise(NoMethodError) { @struct <= 1 }
-    assert_raise(NoMethodError) { @struct >= 1 }
-    %i[<= >= = []=].each do |sym|
-      assert_raise(NoMethodError) { @struct.send(sym, 1) }
-      assert_false(@struct.respond_to?(sym))
-    end
-  end
-
   def test_define_singleton_method_private_and_guarded
     assert_raise(NoMethodError) { @struct.define_singleton_method(:a) { 1 } }
     %i[define_singleton_method= singleton_method_added=
@@ -105,6 +85,16 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_raise(FrozenError) { @struct.beta = 'B' }
   end
 
+  def test_each
+    assert_equal({}, @struct.each.to_h)
+    @struct.beta = nil
+    @struct.alpha = 'A'
+    seen = []
+    assert_same(@struct, @struct.each { |key, val| seen << [key, val] })
+    assert_equal([[:alpha, 'A'], [:beta, nil]], seen)
+    assert_equal({ alpha: 'A', beta: nil }, @struct.each.to_h)
+  end
+
   def test_initialize_dup
     @struct.alpha = 'A'
     @struct.freeze
@@ -115,6 +105,31 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal('B', copy.beta)
     assert_raise(NoMethodError) { @struct.beta }
     assert_raise(FrozenError) { @struct.clone.beta = 'B' }
+  end
+end
+
+# Edge-case unit tests for CRStruct::Open.
+class TestCRStructOpenEdges < Test::Unit::TestCase
+  def setup = (@struct = CRStruct::Open.new)
+
+  def test_rejects_invalid_calls
+    %i[missing wut! wut? alpha=].each do |sym|
+      assert_raise(NoMethodError) { @struct.send(sym) }
+    end
+    assert_raise(NoMethodError) { @struct.wut('arg') }
+    assert_raise(NoMethodError) { @struct.wut { 'block' } }
+    assert_raise(NoMethodError) { @struct.send(:alpha=, 1, 2) }
+    assert_raise(NoMethodError) { @struct.send(:alpha=, 1) { 2 } }
+    assert_raise(NoMethodError) { @struct.alpha }
+  end
+
+  def test_rejects_non_assignment_equals
+    assert_raise(NoMethodError) { @struct <= 1 }
+    assert_raise(NoMethodError) { @struct >= 1 }
+    %i[<= >= = []=].each do |sym|
+      assert_raise(NoMethodError) { @struct.send(sym, 1) }
+      assert_false(@struct.respond_to?(sym))
+    end
   end
 end
 

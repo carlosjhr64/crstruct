@@ -19,6 +19,13 @@ module CRStruct
     ].freeze
     private_constant :PROTECTED
 
+    def each
+      return enum_for(:each) unless block_given?
+
+      singleton_methods(false).sort.each { yield(it, public_send(it)) }
+      self
+    end
+
     def method_missing(name, *args)
       super unless !block_given? && SETTER.match?(name) && args.length == 1
 
@@ -51,10 +58,7 @@ module CRStruct
 
     def initialize_dup(orig)
       super
-      orig.singleton_methods(false).each do |key|
-        value = orig.public_send(key)
-        define_singleton_method(key) { value }
-      end
+      orig.each { |key, value| define_singleton_method(key) { value } }
     end
   end
 
