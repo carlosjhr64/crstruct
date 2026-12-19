@@ -1,43 +1,46 @@
 # frozen_string_literal: true
 
+# Create-and-read struct classes with write-once attributes.
 module CRStruct
   VERSION = '1.0.261219'
-  # :reek:IrresponsibleModule
+
+  # Lite OpenStruct-like class whose attributes can only be set once.
   class Open
     # :reek:ManualDispatch
-    # :reek:NilCheck
-    # :reek:UncommunicativeVariableName
-    # rubocop:disable-next Style/MissingRespondToMissing
-    def method_missing(key, *args, &blk)
-      # rubocop:disable-next Style/AndOr, Layout/SpaceAroundOperators
-      super unless blk.nil? and key[-1]=='=' and args.length==1
-      # rubocop:disable-next Style/ParallelAssignment, Layout/SpaceAfterComma
-      k,v = key[0..-2].to_sym,args[0]
-      # rubocop:disable-next Layout/EmptyLineAfterGuardClause
-      raise FrozenError, "can't modify CRStruct method: :#{k}" if respond_to? k
-      # rubocop:disable-next Layout/SpaceBeforeBlockBraces
-      # rubocop:disable-next Layout/SpaceInsideBlockBraces
-      define_singleton_method(k){v}
+    def method_missing(name, *args)
+      super unless !block_given? && name.end_with?('=') && args.length == 1
+
+      key = name[0..-2].to_sym
+      if respond_to?(key)
+        raise FrozenError, "can't modify CRStruct method: :#{key}"
+      end
+
+      define_singleton_method(key) { args.first }
+    end
+
+    # :reek:ManualDispatch
+    def respond_to_missing?(name, *)
+      (name.end_with?('=') && !respond_to?(name[0..-2])) || super
     end
   end
 
-  # :reek:IrresponsibleModule
+  # CRStruct::Open subclass restricted to a fixed set of registered keys.
   class Registered < Open
-    # rubocop:disable-next Lint/MissingSuper
     def initialize(*keys)
+      super()
       @keys = keys
     end
 
-    # :reek:UncommunicativeParameterName
-    # rubocop:disable Naming/MethodParameterName, Layout/SpaceAfterComma
-    # rubocop:disable Naming/BlockForwarding, Style/ArgumentsForwarding
-    def define_singleton_method(k,&blk)
-      # rubocop:disable-next Layout/EmptyLineAfterGuardClause, Layout/LineLength
-      raise KeyError, "can't add unregistered key: :#{k}" unless @keys.include? k
-      # rubocop:disable-next Style/SuperArguments
-      super(k,&blk)
+    def define_singleton_method(key, &)
+      unless @keys.include?(key)
+        raise KeyError, "can't add unregistered key: :#{key}"
+      end
+
+      super
     end
-    # rubocop:enable Naming/MethodParameterName, Layout/SpaceAfterComma
-    # rubocop:enable Naming/BlockForwarding, Style/ArgumentsForwarding
+
+    def respond_to_missing?(name, *)
+      name.end_with?('=') && @keys.include?(name[0..-2].to_sym) && super
+    end
   end
 end
