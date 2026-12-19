@@ -42,6 +42,14 @@ module CRStruct
 
       super
     end
+
+    def initialize_dup(orig)
+      super
+      orig.singleton_methods(false).each do |key|
+        value = orig.public_send(key)
+        define_singleton_method(key) { value }
+      end
+    end
   end
 
   # CRStruct::Open subclass restricted to a fixed set of registered keys.

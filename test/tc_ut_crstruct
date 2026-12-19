@@ -17,10 +17,11 @@ class TestCRStructOpen < Test::Unit::TestCase
   def test_method_missing_create_and_read
     assert_equal('A', @struct.alpha = 'A')
     assert_equal('A', @struct.alpha)
-    assert_equal(42, @struct.count = 42)
-    assert_equal(42, @struct.count)
-    @struct._under_1 = 'ok'
-    assert_equal('ok', @struct._under_1)
+    err = assert_raise(FrozenError) { @struct.alpha = 'B' }
+    assert_equal("can't modify CRStruct method: :alpha", err.message)
+    assert_equal('A', @struct.alpha)
+    @struct._under_1 = 42
+    assert_equal(42, @struct._under_1)
   end
 
   def test_method_missing_falsy_values
@@ -30,13 +31,6 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_false(@struct.flag)
     assert_raise(FrozenError) { @struct.empty = 'set' }
     assert_raise(FrozenError) { @struct.flag = true }
-  end
-
-  def test_method_missing_immutability
-    @struct.alpha = 'A'
-    err = assert_raise(FrozenError) { @struct.alpha = 'B' }
-    assert_equal("can't modify CRStruct method: :alpha", err.message)
-    assert_equal('A', @struct.alpha)
   end
 
   def test_method_missing_protects_object_methods
@@ -59,15 +53,11 @@ class TestCRStructOpen < Test::Unit::TestCase
   end
 
   def test_method_missing_rejects_invalid_calls
-    assert_raise(NoMethodError) { @struct.missing }
+    %i[missing wut! wut? alpha=].each do |sym|
+      assert_raise(NoMethodError) { @struct.send(sym) }
+    end
     assert_raise(NoMethodError) { @struct.wut('arg') }
-    assert_raise(NoMethodError) { @struct.wut! }
-    assert_raise(NoMethodError) { @struct.wut? }
     assert_raise(NoMethodError) { @struct.wut { 'block' } }
-  end
-
-  def test_method_missing_rejects_bad_setter_arity_and_block
-    assert_raise(NoMethodError) { @struct.send(:alpha=) }
     assert_raise(NoMethodError) { @struct.send(:alpha=, 1, 2) }
     assert_raise(NoMethodError) { @struct.send(:alpha=, 1) { 2 } }
     assert_raise(NoMethodError) { @struct.alpha }
@@ -99,15 +89,10 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_true(@struct.respond_to?(:alpha=))
     assert_false(@struct.respond_to?(:alpha))
     assert_false(@struct.respond_to?(:to_s=))
-    @struct.alpha = 'A'
+    @struct.method(:alpha=).call('A')
+    assert_equal('A', @struct.alpha)
     assert_false(@struct.respond_to?(:alpha=))
     assert_true(@struct.respond_to?(:alpha))
-  end
-
-  def test_respond_to_missing_predicate_method_object
-    setter = @struct.method(:alpha=)
-    setter.call('A')
-    assert_equal('A', @struct.alpha)
     assert_raise(NameError) { @struct.method(:alpha=) }
   end
 
@@ -118,6 +103,18 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_equal('A', @struct.alpha)
     assert_false(@struct.respond_to?(:beta=))
     assert_raise(FrozenError) { @struct.beta = 'B' }
+  end
+
+  def test_initialize_dup
+    @struct.alpha = 'A'
+    @struct.freeze
+    copy = @struct.dup
+    assert_equal('A', copy.alpha)
+    assert_raise(FrozenError) { copy.alpha = 'B' }
+    copy.beta = 'B'
+    assert_equal('B', copy.beta)
+    assert_raise(NoMethodError) { @struct.beta }
+    assert_raise(FrozenError) { @struct.clone.beta = 'B' }
   end
 end
 
@@ -206,16 +203,9 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_true(struct.respond_to?(:alpha=))
     assert_false(struct.respond_to?(:alpha))
     assert_false(struct.respond_to?(:gamma=))
-    struct.alpha = 'A'
+    struct.method(:alpha=).call('A')
     assert_false(struct.respond_to?(:alpha=))
     assert_true(struct.respond_to?(:alpha))
-  end
-
-  def test_respond_to_missing_predicate_method_object
-    struct = CRStruct::Registered.new(:alpha)
-    setter = struct.method(:alpha=)
-    setter.call('A')
-    assert_equal('A', struct.alpha)
     assert_raise(NameError) { struct.method(:gamma=) }
   end
 
@@ -227,5 +217,17 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_equal('A', struct.alpha)
     assert_false(struct.respond_to?(:beta=))
     assert_raise(FrozenError) { struct.beta = 'B' }
+  end
+
+  def test_dup_and_clone
+    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct.alpha = 'A'
+    copy = struct.dup
+    assert_equal('A', copy.alpha)
+    assert_raise(FrozenError) { copy.alpha = 'X' }
+    copy.beta = 'B'
+    assert_raise(NoMethodError) { struct.beta }
+    assert_raise(KeyError) { copy.gamma = 'G' }
+    assert_equal('A', struct.clone.alpha)
   end
 end
