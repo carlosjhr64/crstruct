@@ -21,6 +21,7 @@ $ gem install crstruct
 ```
 ## SYNOPSIS
 
+Note: CRStruct is not thread-safe.
 The following shows the intended use of CRStruct::Open:
 ```ruby
 require 'crstruct'
