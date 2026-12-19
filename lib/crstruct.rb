@@ -16,6 +16,8 @@ module CRStruct
       initialize_clone
       initialize_copy
       initialize_dup
+      marshal_dump
+      marshal_load
     ].freeze
     private_constant :PROTECTED
 
@@ -60,6 +62,12 @@ module CRStruct
       super
       orig.each { |key, value| define_singleton_method(key) { value } }
     end
+
+    def marshal_dump = each.to_h
+
+    def marshal_load(attrs)
+      attrs.each { |key, value| define_singleton_method(key) { value } }
+    end
   end
 
   # CRStruct::Open subclass restricted to a fixed set of registered keys.
@@ -89,6 +97,14 @@ module CRStruct
       end
 
       super
+    end
+
+    def marshal_dump = [@keys, super]
+
+    def marshal_load(data)
+      keys, attrs = data
+      @keys = keys.freeze
+      super(attrs)
     end
   end
 end

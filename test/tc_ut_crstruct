@@ -54,10 +54,10 @@ class TestCRStructOpen < Test::Unit::TestCase
 
   def test_define_singleton_method_private_and_guarded
     assert_raise(NoMethodError) { @struct.define_singleton_method(:a) { 1 } }
-    %i[define_singleton_method= singleton_method_added=
-       initialize_clone= initialize_copy= initialize_dup=].each do |setter|
-      assert_false(@struct.respond_to?(setter))
-      assert_raise(FrozenError) { @struct.send(setter, 1) }
+    %i[define_singleton_method= singleton_method_added= initialize_clone=
+       initialize_copy= initialize_dup= marshal_dump= marshal_load=].each do |s|
+      assert_false(@struct.respond_to?(s))
+      assert_raise(FrozenError) { @struct.send(s, 1) }
     end
     dsm = :define_singleton_method
     @struct.send(dsm, :a) { 1 }
@@ -106,6 +106,20 @@ class TestCRStructOpen < Test::Unit::TestCase
     assert_raise(NoMethodError) { @struct.beta }
     assert_raise(FrozenError) { @struct.clone.beta = 'B' }
   end
+
+  def test_marshal_dump
+    @struct.alpha = 'A'
+    assert_equal({ alpha: 'A' }, @struct.send(:marshal_dump))
+  end
+
+  def test_marshal_load
+    @struct.alpha = 'A'
+    loaded = Marshal.load(Marshal.dump(@struct))
+    assert_equal('A', loaded.alpha)
+    assert_raise(FrozenError) { loaded.alpha = 'B' }
+    loaded.beta = 'B'
+    assert_equal('B', loaded.beta)
+  end
 end
 
 # Edge-case unit tests for CRStruct::Open.
@@ -146,18 +160,6 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_true(struct.instance_variable_get(:@keys).frozen?)
     struct.alpha = 'A'
     assert_equal('A', struct.alpha)
-  end
-
-  def test_initialize_empty
-    struct = CRStruct::Registered.new
-    assert_raise(KeyError) { struct.alpha = 1 }
-    assert_false(struct.respond_to?(:alpha=))
-  end
-
-  def test_initialize_invalid_keys
-    [:'a-b', :'1a', :a?, :a=, :'a b', :'', nil, 123, [:a]].each do |bad|
-      assert_raise(ArgumentError) { CRStruct::Registered.new(bad) }
-    end
   end
 
   def test_define_singleton_method_registered
@@ -232,6 +234,38 @@ class TestCRStructRegistered < Test::Unit::TestCase
     assert_equal('A', struct.alpha)
     assert_false(struct.respond_to?(:beta=))
     assert_raise(FrozenError) { struct.beta = 'B' }
+  end
+
+  def test_marshal_dump
+    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct.alpha = 'A'
+    assert_equal([%i[alpha beta], { alpha: 'A' }], struct.send(:marshal_dump))
+  end
+
+  def test_marshal_load
+    struct = CRStruct::Registered.new(:alpha, :beta)
+    struct.alpha = 'A'
+    loaded = Marshal.load(Marshal.dump(struct))
+    assert_equal('A', loaded.alpha)
+    assert_raise(FrozenError) { loaded.alpha = 'X' }
+    loaded.beta = 'B'
+    assert_equal('B', loaded.beta)
+    assert_raise(KeyError) { loaded.gamma = 'G' }
+  end
+end
+
+# Edge-case unit tests for CRStruct::Registered.
+class TestCRStructRegisteredEdges < Test::Unit::TestCase
+  def test_initialize_empty
+    struct = CRStruct::Registered.new
+    assert_raise(KeyError) { struct.alpha = 1 }
+    assert_false(struct.respond_to?(:alpha=))
+  end
+
+  def test_initialize_invalid_keys
+    [:'a-b', :'1a', :a?, :a=, :'a b', :'', nil, 123, [:a]].each do |bad|
+      assert_raise(ArgumentError) { CRStruct::Registered.new(bad) }
+    end
   end
 
   def test_dup_and_clone

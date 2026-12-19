@@ -14,7 +14,9 @@ VERSION
 alnum
 alpha
 args
+attrs
 block_given
+data
 define_singleton_method
 each
 enum_for
@@ -32,6 +34,8 @@ key
 keys
 length
 map
+marshal_dump
+marshal_load
 match
 method_missing
 name
@@ -47,6 +51,7 @@ respond_to_missing
 singleton_method_added
 singleton_methods
 sort
+to_h
 to_sym
 uniq
 value
