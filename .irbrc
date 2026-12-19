@@ -1,17 +1,30 @@
-require 'crstruct'
-include CRStruct
+# frozen_string_literal: true
 
-# IRB Tools
-require 'irbtools/configure'
-_ = CRStruct::VERSION.split('.')[0..1].join('.')
-Irbtools.welcome_message = "### CRStruct(#{_}) ###"
-require 'irbtools'
-IRB.conf[:PROMPT][:CRStruct] = {
-  PROMPT_I:    '> ',
-  PROMPT_N:    '| ',
-  PROMPT_C:    '| ',
-  PROMPT_S:    '| ',
-  RETURN:      "=> %s \n",
-  AUTO_INDENT: true,
-}
-IRB.conf[:PROMPT_MODE] = :CRStruct
+# wile: require 'irbtools'
+
+# Project-local .irbrc for template projects. Provides a zero-setup REPL by
+# automatically requiring the gem and printing its version banner.
+# Loaded by ~/.irbrc when executing irb from the project root:
+#   if not Dir.home == Dir.pwd and File.exist? '.irbrc'
+#     load '.irbrc'
+#   end
+
+begin
+  project = File.basename __dir__
+  require project
+  klass = project.split('_').map { it.capitalize }.join
+  version = Object.const_get("#{klass}::VERSION")
+  message = "### #{klass}:#{version} Ruby:#{RUBY_VERSION} ###"
+rescue StandardError, ScriptError => e
+  message = e.message
+end
+
+begin
+  require 'colorize'
+  require 'irbtools/configure'
+  msg = message.respond_to?(:blue) ? message.blue : message
+  Irbtools.welcome_message = msg
+  Irbtools.start
+rescue LoadError
+  warn message if defined?(message)
+end
