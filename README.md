@@ -1,6 +1,6 @@
 # CRStruct
 
-* [VERSION 2.0.261219](https://www.github.com/carlosjhr64/crstruct/releases)
+* [VERSION 2.0.261220](https://www.github.com/carlosjhr64/crstruct/releases)
 * [github](https://www.github.com/carlosjhr64/crstruct)
 * [rubygems](https://rubygems.org/gems/crstruct)
 

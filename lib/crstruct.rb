@@ -2,7 +2,7 @@
 
 # Create-and-read struct classes with write-once attributes.
 module CRStruct
-  VERSION = '2.0.261219'
+  VERSION = '2.0.261220'
 
   KEY = /\A[[:alpha:]_][[:alnum:]_\p{M}]*\z/
   SETTER = /\A[[:alpha:]_][[:alnum:]_\p{M}]*=\z/
